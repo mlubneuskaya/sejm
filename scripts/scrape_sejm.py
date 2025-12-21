@@ -6,12 +6,11 @@ from aiohttp import ClientSession, TCPConnector
 from src.scrape_sejm import get_speech_from_html
 
 TERM = 10
-OUTPUT_PATH = "data/raw/proceedings.csv"
+OUTPUT_PATH = "data/raw/proceedings.parquet"
 
 PROCEEDINGS_LIST_URL = f"https://api.sejm.gov.pl/sejm/term{TERM}/proceedings"
 PROCEEDING_URL = PROCEEDINGS_LIST_URL + "/{proceeding_no}/{date}/transcripts"
 
-# Config
 MAX_CONCURRENT_REQUESTS = 20
 MAX_RETRIES = 3
 
@@ -109,7 +108,7 @@ async def main():
 
         print(f"Fetched {len(all_rows)} rows total.")
         df = pd.DataFrame(all_rows)
-        df.to_csv(OUTPUT_PATH, index=False)
+        df.to_parquet(OUTPUT_PATH, index=False)
 
 
 if __name__ == "__main__":
