@@ -5,14 +5,13 @@ from aiohttp import ClientSession, TCPConnector
 
 from src.scrape_sejm import get_speech_from_html
 
-TERM = 10
-OUTPUT_PATH = "data/raw/proceedings.parquet"
-
-PROCEEDINGS_LIST_URL = f"https://api.sejm.gov.pl/sejm/term{TERM}/proceedings"
-PROCEEDING_URL = PROCEEDINGS_LIST_URL + "/{proceeding_no}/{date}/transcripts"
-
-MAX_CONCURRENT_REQUESTS = 20
-MAX_RETRIES = 3
+from data.configs.sejm_scraping_config import (
+    MAX_CONCURRENT_REQUESTS,
+    MAX_RETRIES,
+    PROCEEDING_URL,
+    PROCEEDINGS_LIST_URL,
+    OUTPUT_PATH,
+)
 
 
 async def fetch_with_retry(session, url, retries=MAX_RETRIES):

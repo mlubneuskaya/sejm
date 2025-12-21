@@ -6,39 +6,35 @@ from dotenv import load_dotenv
 from google import genai
 from google.api_core import exceptions
 
+from data.configs.processing_config import (
+    PROCESSED_DIR,
+    TEMP_DIR,
+    TOPIC_PROMPT,
+    TOPIC_COLUMN,
+    EMOTION_PROMPT,
+    EMOTION_COLUMN,
+    MODEL_NAME,
+    INPUT_FILE,
+    CHUNK_SIZE,
+    OUTPUT_FILE,
+)
+
 load_dotenv()
 API_KEY = os.getenv("GEMINI_API_KEY")
 
 client = genai.Client(api_key=API_KEY)
 
-INPUT_FILE = "data/raw/proceedings.parquet"
-PROCESSED_DIR = "data/processed/"
-TEMP_DIR = "data/temp/"
-
-MODEL_NAME = "gemini-2.0-flash"
-CHUNK_SIZE = 10000
-
 os.makedirs(PROCESSED_DIR, exist_ok=True)
 os.makedirs(TEMP_DIR, exist_ok=True)
 
-PROMPT = """
-    Jesteś ekspertem od analizy sentymentu w polskim parlamencie.
-    Zaklasyfikuj emocję w poniższym tekście, wybierając DOKŁADNIE JEDNĄ z listy:
-    - neutralny (sprawy formalne, podziękowania, "wnoszę o przerwę")
-    - radość
-    - zaufanie (tylko dla wyraźnego poparcia/zaufania)
-    - oczekiwanie
-    - zaskoczenie
-    - strach
-    - smutek
-    - wstręt
-    - gniew
+task = "topic"
 
-    Tekst:
-    "{text}"
-
-    Wypisz tylko słowo oznaczające emocję (małymi literami).
-"""
+if task == "topic":
+    PROMPT = TOPIC_PROMPT
+    RESULT_COLUMN_NAME = TOPIC_COLUMN
+elif task == "emotion":
+    PROMPT = EMOTION_PROMPT
+    RESULT_COLUMN_NAME = EMOTION_COLUMN
 
 
 def cleanup_active_jobs():
@@ -157,7 +153,7 @@ def run_batch_process(chunk_index: int, df_chunk: pd.DataFrame) -> pd.DataFrame:
             pass
 
     df_chunk_result = df_chunk.copy()
-    df_chunk_result["emotion"] = pd.Series(results_map)
+    df_chunk_result[RESULT_COLUMN_NAME] = pd.Series(results_map)
     return df_chunk_result
 
 
@@ -179,7 +175,8 @@ if __name__ == "__main__":
             processed_dfs.append(result_chunk)
 
             result_chunk.to_parquet(
-                f"{TEMP_DIR}partial_results_{i}.parquet", index=False
+                f"{TEMP_DIR}partial_results_{RESULT_COLUMN_NAME}_{i}.parquet",
+                index=False,
             )
 
         except Exception as e:
@@ -188,7 +185,5 @@ if __name__ == "__main__":
 
     if processed_dfs:
         final_df = pd.concat(processed_dfs).sort_index()
-        final_df.to_parquet(
-            f"{PROCESSED_DIR}/proceedings_emotions_complete.parquet", index=False
-        )
+        final_df.to_parquet(OUTPUT_FILE, index=False)
         print("Zakończono przetwarzanie wszystkich części.")
